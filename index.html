@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Howler Farm Manager</title>
+<style>
+body{margin:0;background:#101711;color:white;
+font-family:Arial,sans-serif}
+header{background:#202c22;text-align:center;
+padding:25px 10px;border-bottom:3px solid gold}
+h1,h2{color:#e5b957}
+h1{font-size:26px}
+main{padding:15px;max-width:600px;margin:auto}
+.card{background:#202c22;padding:18px;
+border-radius:14px;margin-bottom:15px}
+label{display:block;margin:12px 0 5px}
+select,input{width:100%;padding:12px;
+box-sizing:border-box;font-size:18px;
+border-radius:8px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:10px;border-bottom:1px solid #526052}
+th{color:#e5b957}
+td:last-child,th:last-child{text-align:right}
+.total{color:#e5b957;font-weight:bold}
+footer{text-align:center;color:#c4a65b;padding:20px}
+</style>
+</head>
+<body>
+<header>
+<h1>HOWLER FARM MANAGER</h1>
+<p>YOUR FARM. YOUR LEGACY.</p>
+</header>
+<main>
+<div class="card">
+<h2>Seasonal Field Planner</h2>
+<label for="season">Current Season</label>
+<select id="season">
+<option>Winter</option>
+<option>Spring</option>
+<option>Summer</option>
+<option>Autumn</option>
+</select>
+<label for="fields">Available Fields</label>
+<input id="fields" type="number"
+min="0" max="10000" value="56">
+</div>
+<div class="card">
+<h2>Custom Mix</h2>
+<table>
+<thead><tr><th>Crop</th><th>Fields</th></tr></thead>
+<tbody id="results"></tbody>
+<tfoot><tr class="total">
+<td>TOTAL</td><td id="total">56</td>
+</tr></tfoot>
+</table>
+</div>
+</main>
+<footer>HOWLER ENTERPRISES</footer>
+<script>
+const crops=[
+"Corn","Soy","Wheat","Barley",
+"Canola","Sunflower","Potato","Rice",
+"Peanut","Cotton","Sugarcane","Almond"
+];
+const plans={
+Winter:[4,4,4,10,9,2,12,3,2,2,2,2],
+Spring:[7,7,7,3,4,6,4,5,4,3,2,4],
+Summer:[5,3,2,2,2,5,2,4,9,8,9,5],
+Autumn:[4,7,7,6,6,4,6,6,3,2,2,3]
+};
+function calculate(){
+const season=document.getElementById("season").value;
+const input=Number(document.getElementById("fields").value);
+const n=Number.isFinite(input)?
+Math.max(0,Math.min(10000,Math.floor(input))):0;
+const weights=plans[season];
+const raw=weights.map(x=>x*n/56);
+const counts=raw.map(Math.floor);
+let remaining=n-counts.reduce((a,b)=>a+b,0);
+const order=raw.map((x,i)=>({i,r:x-counts[i]}))
+.sort((a,b)=>b.r-a.r);
+for(let j=0;j<remaining;j++)counts[order[j].i]++;
+document.getElementById("results").innerHTML=
+crops.map((c,i)=>"<tr><td>"+c+"</td><td>"+
+counts[i]+"</td></tr>").join("");
+document.getElementById("total").textContent=n;
+}
+document.getElementById("season")
+.addEventListener("change",calculate);
+document.getElementById("fields")
+.addEventListener("input",calculate);
+calculate();
+</script>
+</body>
+</html>
