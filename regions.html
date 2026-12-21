@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Howler Regions & Expansion</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101711;color:#fff;
+font-family:Arial,sans-serif}
+header{background:#202c22;text-align:center;
+padding:24px 12px;border-bottom:3px solid #d9ad50}
+h1{font-size:25px;margin:8px;color:#e5b957}
+h2{color:#e5b957;font-size:21px}
+header p{margin:8px}
+main{max-width:650px;margin:auto;padding:16px}
+.card{background:#202c22;border-radius:15px;
+padding:18px;margin-bottom:16px}
+label{display:block;margin:12px 0 5px}
+input,select{width:100%;padding:12px;font-size:17px;
+border-radius:8px;border:1px solid #aaa}
+button{background:#d9ad50;color:#101711;border:0;
+border-radius:8px;padding:13px;font-weight:bold;
+font-size:16px;margin-top:12px;cursor:pointer}
+button.secondary{background:#526052;color:white}
+button.danger{background:#a83e3e;color:white}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{background:#101711;padding:12px;border-radius:8px;
+margin:8px 0}
+.stat strong{color:#e5b957}
+small{color:#ccc}
+footer{text-align:center;color:#d9ad50;padding:25px}
+</style>
+</head>
+<body>
+<header>
+<h1>HOWLER FARM MANAGER</h1>
+<p>REGIONS & EXPANSION</p>
+<p>YOUR FARM. YOUR LEGACY.</p>
+</header>
+
+<main>
+<section class="card">
+<h2>Region Management</h2>
+<label for="region">Select Region</label>
+<select id="region"></select>
+<label for="name">Region Name</label>
+<input id="name" placeholder="Enter region name">
+<button onclick="addRegion()">Add New Region</button>
+<button class="danger" onclick="deleteRegion()">
+Delete Selected Region</button>
+</section>
+
+<section class="card">
+<h2>Land & Fields</h2>
+<label for="acres">Owned Acreage</label>
+<input id="acres" type="number" min="0" step="0.01">
+<div class="row">
+<div>
+<label for="fields">Total Fields</label>
+<input id="fields" type="number" min="0">
+</div>
+<div>
+<label for="available">Available Fields</label>
+<input id="available" type="number" min="0">
+</div>
+</div>
+</section>
+
+<section class="card">
+<h2>Infrastructure</h2>
+<div class="row">
+<div>
+<label for="plots">Total Building Plots</label>
+<input id="plots" type="number" min="0">
+</div>
+<div>
+<label for="mills">Grain Mills</label>
+<input id="mills" type="number" min="0">
+</div>
+<div>
+<label for="presses">Oil Presses</label>
+<input id="presses" type="number" min="0">
+</div>
+<div>
+<label for="refineries">Refineries</label>
+<input id="refineries" type="number" min="0">
+</div>
+<div>
+<label for="gins">Gin & Balers</label>
+<input id="gins" type="number" min="0">
+</div>
+<div>
+<label for="kitchens">Kitchens</label>
+<input id="kitchens" type="number" min="0">
+</div>
+</div>
+<div class="stat">Available Building Plots:
+<strong id="freePlots">0</strong></div>
+</section>
+
+<section class="card">
+<h2>Expansion Calculator</h2>
+<label for="newAcres">Additional Acres</label>
+<input id="newAcres" type="number" min="0" value="0">
+<label for="price">Price Per Acre ($)</label>
+<input id="price" type="number" min="0" value="0">
+<div class="stat">Estimated Purchase Cost:
+<strong id="cost">$0</strong></div>
+<div class="stat">Projected Total Acreage:
+<strong id="projected">0</strong></div>
+<small>Estimates only. Enter prices shown in your game.</small>
+</section>
+
+<section class="card">
+<h2>Region Summary</h2>
+<div id="summary"></div>
+<button onclick="saveRegion()">Save Region</button>
+<p id="message" role="status"></p>
+</section>
+</main>
+
+<footer>HOWLER ENTERPRISES</footer>
+
+<script>
+const key="howler_regions_v1";
+const ids=["name","acres","fields","available",
+"plots","mills","presses","refineries","gins","kitchens"];
+const numeric=ids.slice(1);
+let regions=[];
+let selected=0;
+
+function number(id){
+const n=Number(document.getElementById(id).value);
+return Number.isFinite(n)?Math.max(0,n):0;
+}
+
+function emptyRegion(name){
+return {name:name,acres:0,fields:0,available:0,
+plots:0,mills:0,presses:0,refineries:0,
+gins:0,kitchens:0};
+}
+
+function persist(){
+try{
+localStorage.setItem(key,JSON.stringify(regions));
+return true;
+}catch(e){
+document.getElementById("message").textContent=
+"Could not save. Check browser storage.";
+return false;
+}
+}
+
+function load(){
+try{
+const data=JSON.parse(localStorage.getItem(key));
+if(Array.isArray(data)&&data.length)regions=data;
+}catch(e){}
+if(!regions.length)regions=[emptyRegion("Region 1")];
+renderSelect();
+showRegion();
+}
+
+function renderSelect(){
+const s=document.getElementById("region");
+s.innerHTML="";
+regions.forEach((r,i)=>{
+const o=document.createElement("option");
+o.value=i;o.textContent=r.name;s.appendChild(o);
+});
+s.value=selected;
+}
+
+function showRegion(){
+const r=regions[selected];
+ids.forEach(id=>{
+document.getElementById(id).value=r[id]??0;
+});
+update();
+}
+
+function collect(){
+const r={name:document.getElementById("name").value.trim()
+||"Unnamed Region"};
+numeric.forEach(id=>r[id]=number(id));
+return r;
+}
+
+function saveRegion(){
+regions[selected]=collect();
+renderSelect();
+update();
+if(persist()){
+document.getElementById("message").textContent=
+"Region saved successfully.";
+}
+}
+
+function addRegion(){
+regions[selected]=collect();
+const name="Region "+(regions.length+1);
+regions.push(emptyRegion(name));
+selected=regions.length-1;
+renderSelect();showRegion();persist();
+document.getElementById("message").textContent=
+"New region added.";
+}
+
+function deleteRegion(){
+if(regions.length===1){
+document.getElementById("message").textContent=
+"At least one region is required.";
+return;
+}
+if(!confirm("Delete this region?"))return;
+regions.splice(selected,1);
+selected=0;
+renderSelect();showRegion();persist();
+}
+
+function update(){
+const r=collect();
+const used=r.mills+r.presses+r.refineries+
+r.gins+r.kitchens;
+const free=r.plots-used;
+document.getElementById("freePlots").textContent=free;
+const additional=number("newAcres");
+const price=number("price");
+document.getElementById("cost").textContent=
+(additional*price).toLocaleString("en-US",{
+style:"currency",currency:"USD",maximumFractionDigits:0});
+document.getElementById("projected").textContent=
+(r.acres+additional).toLocaleString();
+document.getElementById("summary").innerHTML=
+"<div class='stat'>Region: <strong>"+
+escapeHTML(r.name)+"</strong></div>"+
+"<div class='stat'>Acreage: <strong>"+
+r.acres+"</strong></div>"+
+"<div class='stat'>Fields: <strong>"+
+r.fields+"</strong></div>"+
+"<div class='stat'>Available Fields: <strong>"+
+r.available+"</strong></div>"+
+"<div class='stat'>Buildings: <strong>"+
+used+"</strong></div>";
+}
+
+function escapeHTML(s){
+return s.replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",
+'"':"&quot;","'":"&#39;"}[c]));
+}
+
+document.getElementById("region")
+.addEventListener("change",e=>{
+regions[selected]=collect();
+selected=Number(e.target.value);
+showRegion();
+});
+[...ids,"newAcres","price"].forEach(id=>{
+document.getElementById(id)
+.addEventListener("input",update);
+});
+load();
+</script>
+</body>
+</html>
